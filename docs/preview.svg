@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img" aria-labelledby="title desc">
+  <title id="title">Codex Highlighter for macOS</title>
+  <desc id="desc">An example reply with a highlighted command, an underlined command and the accent color selected on the floating palette.</desc>
+  <rect width="960" height="280" rx="20" fill="#f2f4f7"/>
+  <rect x="34" y="23" width="892" height="234" rx="16" fill="#fff" stroke="#dfe3e8"/>
+  <g font-family="Helvetica Neue,Arial,sans-serif" fill="#20252c">
+    <text x="72" y="74" font-size="25" font-weight="600">Review your changes before committing</text>
+    <rect x="127" y="96" width="150" height="33" rx="3" fill="#ffe1bf"/>
+    <text x="72" y="120" font-size="22">Run</text>
+    <text x="135" y="120" font-size="22" font-family="Menlo,monospace">git status</text>
+    <text x="286" y="120" font-size="22">to see which files changed.</text>
+    <text x="72" y="160" font-size="22">Use</text>
+    <text x="135" y="160" font-size="22" font-family="Menlo,monospace">git diff</text>
+    <path d="M134 167h108" stroke="#3976d4" stroke-width="3"/>
+    <text x="258" y="160" font-size="22">to inspect unstaged edits line by line.</text>
+    <rect x="71" y="188" width="395" height="53" rx="15" fill="#e9ecf0"/>
+    <rect x="71" y="185" width="395" height="52" rx="15" fill="white" stroke="#d9dde2"/>
+    <g transform="translate(100 211)">
+      <circle r="16" fill="none" stroke="#ed853b" stroke-width="2.5"/>
+      <circle r="12" fill="#ed853b"/><circle cx="38" r="12" fill="#3574ca"/>
+      <circle cx="76" r="12" fill="#4caf50"/><circle cx="114" r="12" fill="#f5c545"/>
+      <circle cx="152" r="12" fill="#ed78b0"/><circle cx="190" r="12" fill="#8555dc"/>
+      <circle cx="228" r="12" fill="#171717"/>
+      <path d="M257 -12v24 M305 -12v24" stroke="#d9dde2"/>
+      <path d="M274 -9v10a7 7 0 0 0 14 0v-10 M273 12h16 M326 9v-18l-5 5m5 -5l5 5 M340 -9v18l-5 -5m5 5l5 -5" stroke="#20252c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+  </g>
+</svg>
