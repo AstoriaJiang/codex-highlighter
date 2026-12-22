@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><title>Highlighter integration fixture</title>
+<style>
+:root{--codex-base-accent:#f5c545;--color-chat-accent-yellow:#f5c545;--app-color-background-card:#fff}
+body{font:16px system-ui;padding:32px} article{width:600px;line-height:1.8}
+</style>
+<aside><div data-app-action-sidebar-thread-id="chatgpt:fixture-conversation" data-app-action-sidebar-thread-kind="chatgpt" data-app-action-sidebar-thread-active="true"><span data-thread-title>研究会话 A</span></div><a href="/c/another-conversation">研究会话 B</a></aside>
+<article data-message-author-role="assistant" data-message-id="example"><div data-chatgpt-selection-conversation-id="fixture-conversation" data-markdown-text-style="assistant-message"><p>第一段 <strong>重要内容</strong> 和补充说明。</p><p>另一段用于多行选择。</p></div></article>
+<div data-message-author-role="user" data-message-id="user"><p>用户消息不能被选作标记。</p></div>
+<div id="host"></div><pre id="result">RUNNING</pre>
+<script>
+/* BUNDLE */
+</script>
+<script>
+(async()=>{
+  const results=[];
+  function check(v,n){if(!v)throw new Error(n);results.push('PASS '+n)}
+  const wait=(ms=250)=>new Promise(r=>setTimeout(r,ms));
+  const bar=()=>document.querySelector('[role=toolbar]');
+  function select(node,start,end){const r=document.createRange();r.setStart(node,start);r.setEnd(node,end);window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.dispatchEvent(new PointerEvent('pointerup',{button:0,bubbles:true}));}
+  const root=document.querySelector('#host');
+  const ctx={root,onCleanup:()=>{}};
+  location.hash=''; // memory-router scenario: no conversation route in URL
+  document.title='Fixture conversation';
+  const oldText='第一段 重要内容 和补充说明。另一段用于多行选择。';
+  localStorage.setItem(LEGACY,JSON.stringify([{id:'legacy1',key:'message:example',hex:'#f5c545',anchor:anchor(oldText,4,8)}]));
+  let cleanup=activate(ctx);await wait(800);
+  const db=await openStore();
+  check((await db.read()).length===1,'v1 data safely migrated');
+  check(localStorage.getItem(LEGACY)!==null,'old snapshot retained');
+  check((await db.read())[0].conversation?.id==='chat:fixture-conversation','legacy mark archived without URL using response metadata');
+  check((await db.read())[0].conversation?.title==='研究会话 A','real sidebar title saved');
+
+  const strong=document.querySelector('strong');
+  select(strong.firstChild,0,4);await wait();
+  check(bar().style.display==='flex','selection toolbar opens');
+  check(bar().querySelector('button').title.includes('#f5c545'),'current yellow accent is first');
+  check([...bar().querySelectorAll('button')].filter(b=>b.title.includes('#f5c545')).length===1,'current accent is not duplicated');
+  bar().querySelector('button').click();await wait();
+  check(CSS.highlights.has('ct-highlighter-f5c545'),'persistent native highlight drawn');
+  check((await db.read()).length===1,'one record saved in IndexedDB');
+  document.documentElement.style.setProperty('--codex-base-accent','#fc8033');
+  select(document.querySelector('article p').firstChild,0,3);await wait();
+  check(bar().querySelector('button').title.includes('#fc8033'),'changed custom accent appears first');
+  bar().querySelector('button').click();await wait();
+  check(CSS.highlights.has('ct-highlighter-fc8033'),'custom orange highlight applied');
+  select(document.querySelector('strong').firstChild,0,4);await wait();
+  [...bar().querySelectorAll('button')].find(b=>b.textContent==='U').click();await wait();
+  check(CSS.highlights.has('ct-highlighter-f5c545-u'),'underline conversion drawn');
+  check((await db.read()).find(r=>r.id==='legacy1').mode==='underline','underline persisted');
+
+  const old=document.querySelector('article'), clone=old.cloneNode(true);old.replaceWith(clone);await wait(400);
+  check([...CSS.highlights.get('ct-highlighter-f5c545-u')][0].startContainer.isConnected,'highlight restored after transcript remount');
+  cleanup();
+  check(!CSS.highlights.has('ct-highlighter-f5c545-u')&&!bar(),'cleanup removes all overlays');
+  cleanup=activate(ctx);await wait();
+  check(CSS.highlights.has('ct-highlighter-f5c545-u'),'reactivation restores saved underline');
+  check((await db.read()).every(r=>r.conversation?.id==='chat:fixture-conversation'),'session metadata saved');
+  select(document.querySelector('strong').firstChild,0,4);await wait();
+  bar().querySelector('button:last-child').click();await wait();
+  check(!CSS.highlights.has('ct-highlighter-f5c545-u'),'remove selected highlight');
+  select(document.querySelector('[data-message-author-role=user] p').firstChild,0,4);await wait();
+  check(bar().style.display==='none','user messages ignored');
+  const second=document.createElement('article');
+  second.setAttribute('data-message-id','example-second');
+  second.setAttribute('data-message-author-role','assistant');
+  second.setAttribute('data-chatgpt-conversation-selection-target','another-conversation');
+  second.innerHTML='<p data-markdown-text-style="assistant-message">另一会话不同的内容。</p>';
+  document.body.append(second);
+  select(second.querySelector('p').firstChild,0,5);await wait();
+  bar().querySelector('button').click();await wait(400);
+  const groups=groupRecords(await db.read());
+  check(groups.length===2&&groups.every(g=>g.id!=='unknown'),'two distinct conversations rather than unassigned');
+  check(groups.some(g=>g.id==='chat:another-conversation'&&g.title==='研究会话 B'),'response ID wins over unrelated active sidebar');
+  location.hash='/settings/general-settings';
+  await wait(1500);
+  const setting=document.querySelector('[data-codex-tweaks-highlighter="settings-entry"]');
+  check(!!setting,'independent settings entry appears on settings route');
+  setting.click();await wait();
+  check(!!document.querySelector('[role=dialog][data-codex-tweaks-highlighter]'),'entry opens manager');
+  check([...document.querySelectorAll('[role=dialog] button')].some(b=>/Export all|导出全部/.test(b.textContent)),'export control present');
+  const controls=[...document.querySelectorAll('[role=dialog] button')];
+  const groupA=controls.find(b=>b.textContent.includes('研究会话 A'));
+  check(!!groupA&&controls.some(b=>b.textContent.includes('研究会话 B')),'manager lists conversations by title');
+  groupA.click();await wait();
+  check([...document.querySelectorAll('[role=dialog] button')].some(b=>/Export conversation JSON|导出本会话 JSON/.test(b.textContent)),'conversation drilldown exports only this group');
+  cleanup();db.close();localStorage.removeItem(LEGACY);
+  check(!document.querySelector('[data-codex-tweaks-highlighter="settings-entry"]'),'entry removed on cleanup');
+
+  document.querySelector('#result').textContent=results.join('\n')+'\nALL PASS';
+})().catch(e=>document.querySelector('#result').textContent='FAIL '+e.stack);
+</script></html>
